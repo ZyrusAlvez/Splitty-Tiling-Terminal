@@ -4,6 +4,7 @@ A terminal for GNOME where new tabs are **split panes** in one window, animated 
 
 - Ctrl+T splits the focused pane instead of opening a tab: side by side when the pane is wide, top and bottom when it's tall. Keep going and the panes spiral inwards (Hyprland's "dwindle" layout).
 - Panes **glide and stretch** into their new places. New panes grow in, closed ones shrink away, all on Hyprland's default animation curve.
+- There's only ever one Splitty window: opening Splitty again (from the dock, your terminal shortcut, or "Open in Terminal") splits it instead of opening another window.
 - Closing a pane hands its space to its neighbour. Closing the last one closes the window.
 - A new pane opens in the same folder as the one you split.
 - Splitting stops with a short message when a pane would get too small, so panes never spill out of the window.

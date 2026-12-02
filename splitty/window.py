@@ -46,14 +46,19 @@ class SplittyWindow(Adw.ApplicationWindow):
     def focused_pane(self):
         return self._focused
 
-    def split(self):
-        """Split the focused pane: the new pane takes the second half."""
+    def split(self, cwd=None, command=None):
+        """Split the focused pane: the new pane takes the second half.
+
+        It starts in `cwd`, or else where the focused pane is, and runs
+        `command`, or else the shell.
+        """
         current = self._focused
         if current is not None and not self.tiles.can_split(current):
             self._toasts.add_toast(Adw.Toast(title='Not enough room for another pane', timeout=2))
             return
-        cwd = current.cwd() if current else None
-        self._focus(self._new_pane(cwd, target=current))
+        if cwd is None and current is not None:
+            cwd = current.cwd()
+        self._focus(self._new_pane(cwd, target=current, command=command))
 
     def close_pane(self, pane=None):
         pane = pane or self._focused
