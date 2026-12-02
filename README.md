@@ -7,7 +7,7 @@ A terminal for GNOME where new tabs are **split panes** in one window, animated 
 - Closing a pane hands its space to its neighbour. Closing the last one closes the window.
 - A new pane opens in the same folder as the one you split.
 - Splitting stops with a short message when a pane would get too small, so panes never spill out of the window.
-- Uses your system monospace font and follows light/dark mode and your accent colour.
+- Uses your system monospace font and follows light/dark mode.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ The numbers live at the top of the files:
 | Animation length | `DURATION` in `splitty/tiles.py` | `0.45` s |
 | Animation curve | `HYPRLAND` in `splitty/motion.py` | `cubic_bezier(0.05, 0.9, 0.1, 1.05)` |
 | Colours | `PALETTE`, `DARK`, `LIGHT` in `splitty/pane.py` | GNOME's terminal palette |
-| Pane look | `splitty/style.css` | rounded, accent border on focus |
+| Pane look | `splitty/style.css` | rounded, brighter grey border on focus |
 
 Restart Splitty after changing them.
 
