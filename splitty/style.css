@@ -1,0 +1,13 @@
+/* Each pane is a rounded card; the focused one gets an accent border. */
+.pane {
+  border-radius: 10px;
+  border: 2px solid alpha(currentColor, 0.08);
+}
+
+.pane.focused {
+  border-color: var(--accent-bg-color);
+}
+
+vte-terminal {
+  padding: 6px 8px;
+}

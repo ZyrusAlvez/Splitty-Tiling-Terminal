@@ -1,4 +1,4 @@
-"""The Splitty window."""
+"""The Splitty window: one window, many panes."""
 
 import os
 
@@ -10,6 +10,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from splitty.pane import Pane  # noqa: E402
+from splitty.tiles import Tiles  # noqa: E402
 
 
 class SplittyWindow(Adw.ApplicationWindow):
@@ -20,22 +21,70 @@ class SplittyWindow(Adw.ApplicationWindow):
         header = Adw.HeaderBar(title_widget=self._title)
         view = Adw.ToolbarView(top_bar_style=Adw.ToolbarStyle.FLAT)
         view.add_top_bar(header)
+        self._toasts = Adw.ToastOverlay()
+        view.set_content(self._toasts)
         self.set_content(view)
 
-        self.pane = Pane(cwd)
-        self.pane.connect('exited', lambda _p: self.close())
-        self.pane.connect('title-changed', lambda _p: self._update_title())
-        view.set_content(self.pane)
+        self.tiles = Tiles()
+        self._toasts.set_child(self.tiles)
+        self._focused = None
 
         self._add_shortcuts()
-        self._update_title()
-        self.pane.terminal.grab_focus()
+        self._focus(self._new_pane(cwd))
+
+    # --- panes -------------------------------------------------------------
+
+    def _new_pane(self, cwd=None, target=None):
+        pane = Pane(cwd)
+        pane.connect('exited', self.close_pane)
+        pane.connect('focused', self._on_pane_focused)
+        pane.connect('title-changed', lambda p: p is self._focused and self._update_title())
+        self.tiles.add(pane, target)
+        return pane
 
     def focused_pane(self):
-        return self.pane
+        return self._focused
+
+    def split(self):
+        """Split the focused pane: the new pane takes the second half."""
+        current = self._focused
+        if current is not None and not self.tiles.can_split(current):
+            self._toasts.add_toast(Adw.Toast(title='Not enough room for another pane', timeout=2))
+            return
+        cwd = current.cwd() if current else None
+        self._focus(self._new_pane(cwd, target=current))
+
+    def close_pane(self, pane=None):
+        pane = pane or self._focused
+        if pane is None or pane not in self.tiles.tree:
+            return
+        # Focus moves to the pane that takes over the space.
+        neighbours = self.tiles.tree.sibling_items(pane)
+        self.tiles.remove(pane)
+        if not self.tiles.panes():
+            self.close()
+            return
+        if pane is self._focused or self._focused is None:
+            self._focused = None
+            self._focus(neighbours[0] if neighbours else self.tiles.panes()[-1])
+
+    def _focus(self, pane):
+        pane.terminal.grab_focus()
+        self._on_pane_focused(pane)
+
+    def _on_pane_focused(self, pane):
+        if self._focused is pane:
+            return
+        if self._focused is not None:
+            self._focused.remove_css_class('focused')
+        self._focused = pane
+        pane.add_css_class('focused')
+        self._update_title()
 
     def _update_title(self):
-        pane = self.focused_pane()
+        pane = self._focused
+        if pane is None:
+            return
         title = pane.title()
         self._title.set_title(title)
         cwd = pane.cwd()
@@ -59,6 +108,8 @@ class SplittyWindow(Adw.ApplicationWindow):
     def _shortcuts(self):
         pane = self.focused_pane
         return [
+            ('<Control><Shift>t', self.split),
+            ('<Control><Shift>w', self.close_pane),
             ('<Control><Shift>c', lambda: pane().copy()),
             ('<Control><Shift>v', lambda: pane().paste()),
             ('<Control>plus|<Control>equal', lambda: pane().zoom(1)),
