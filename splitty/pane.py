@@ -39,7 +39,7 @@ class Pane(Gtk.Box):
         'title-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
-    def __init__(self, cwd=None):
+    def __init__(self, cwd=None, command=None):
         super().__init__(css_classes=['pane'], overflow=Gtk.Overflow.HIDDEN)
         self._pid = None
 
@@ -65,16 +65,18 @@ class Pane(Gtk.Box):
         style.connect('notify::dark', lambda *_: self._apply_colors())
         self._apply_colors()
 
-        self._spawn(cwd)
+        self._spawn(cwd, command)
 
     # --- shell -------------------------------------------------------------
 
-    def _spawn(self, cwd):
-        shell = user_shell()
+    def _spawn(self, cwd, command=None):
+        """Start `command` (a list), or the user's shell."""
+        argv = command or [user_shell()]
+        self._argv = argv
         self.terminal.spawn_async(
             pty_flags=Vte.PtyFlags.DEFAULT,
             working_directory=cwd if cwd and os.path.isdir(cwd) else GLib.get_home_dir(),
-            argv=[shell],
+            argv=argv,
             envv=None,
             spawn_flags=GLib.SpawnFlags.DEFAULT,
             child_setup=None,
@@ -85,7 +87,7 @@ class Pane(Gtk.Box):
 
     def _on_spawned(self, _terminal, pid, error, *_):
         if error is not None:
-            self.terminal.feed(f'Could not start {user_shell()}: {error.message}\r\n'.encode())
+            self.terminal.feed(f'Could not start {self._argv[0]}: {error.message}\r\n'.encode())
             return
         self._pid = pid
 
@@ -104,7 +106,7 @@ class Pane(Gtk.Box):
 
     def title(self):
         title = self.terminal.get_termprop_string(Vte.TERMPROP_XTERM_TITLE)[0]
-        return title or os.path.basename(user_shell())
+        return title or os.path.basename(self._argv[0])
 
     def _on_termprop_changed(self, _terminal, name):
         if name in (Vte.TERMPROP_XTERM_TITLE, Vte.TERMPROP_CURRENT_DIRECTORY_URI):

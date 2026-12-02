@@ -4,17 +4,21 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
 import os  # noqa: E402
+import sys  # noqa: E402
 
 from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
 
 from splitty import APP_ID  # noqa: E402
+from splitty.cli import parse_args  # noqa: E402
 from splitty.window import SplittyWindow  # noqa: E402
 
 
 class SplittyApp(Adw.Application):
-    def __init__(self):
+    def __init__(self, cwd=None, command=None):
         super().__init__(application_id=APP_ID,
                          flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self._cwd = cwd
+        self._command = command
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -25,8 +29,10 @@ class SplittyApp(Adw.Application):
 
     def do_activate(self):
         # Start where it was launched from (home, from the app grid).
-        SplittyWindow(self, cwd=os.getcwd()).present()
+        SplittyWindow(self, cwd=self._cwd or os.getcwd(), command=self._command).present()
 
 
 def main():
-    return SplittyApp().run(None)
+    cwd, command = parse_args(sys.argv[1:])
+    # The arguments are ours; GTK gets none.
+    return SplittyApp(cwd, command).run(None)

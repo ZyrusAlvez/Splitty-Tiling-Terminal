@@ -15,7 +15,7 @@ from splitty.tree import neighbour  # noqa: E402
 
 
 class SplittyWindow(Adw.ApplicationWindow):
-    def __init__(self, app, cwd=None):
+    def __init__(self, app, cwd=None, command=None):
         super().__init__(application=app, default_width=1000, default_height=640)
 
         self._title = Adw.WindowTitle()
@@ -31,12 +31,12 @@ class SplittyWindow(Adw.ApplicationWindow):
         self._focused = None
 
         self._add_shortcuts()
-        self._focus(self._new_pane(cwd))
+        self._focus(self._new_pane(cwd, command=command))
 
     # --- panes -------------------------------------------------------------
 
-    def _new_pane(self, cwd=None, target=None):
-        pane = Pane(cwd)
+    def _new_pane(self, cwd=None, target=None, command=None):
+        pane = Pane(cwd, command)
         pane.connect('exited', self.close_pane)
         pane.connect('focused', self._on_pane_focused)
         pane.connect('title-changed', lambda p: p is self._focused and self._update_title())

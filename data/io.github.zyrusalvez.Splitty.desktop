@@ -9,3 +9,5 @@ Categories=System;TerminalEmulator;
 Keywords=terminal;shell;prompt;command;split;
 StartupNotify=true
 StartupWMClass=io.github.zyrusalvez.Splitty
+X-TerminalArgExec=-e
+X-TerminalArgDir=--working-directory=
