@@ -64,3 +64,26 @@ class TreeTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NeighbourTest(unittest.TestCase):
+    def setUp(self):
+        # a | b over (c | d)
+        t = DwindleTree()
+        for name in 'abcd':
+            t.insert(name)
+        self.r = t.layout(SCREEN, 10)
+
+    def test_moves_in_each_direction(self):
+        from splitty.tree import neighbour
+        self.assertEqual(neighbour(self.r, 'a', 1, 0), 'b')
+        self.assertIn(neighbour(self.r, 'b', 0, 1), ('c', 'd'))  # both sit under b
+        self.assertEqual(neighbour(self.r, 'c', 1, 0), 'd')
+        self.assertEqual(neighbour(self.r, 'd', -1, 0), 'c')
+        self.assertEqual(neighbour(self.r, 'c', -1, 0), 'a')
+        self.assertEqual(neighbour(self.r, 'd', 0, -1), 'b')
+
+    def test_nothing_beyond_the_edge(self):
+        from splitty.tree import neighbour
+        self.assertIsNone(neighbour(self.r, 'a', -1, 0))
+        self.assertIsNone(neighbour(self.r, 'b', 0, -1))

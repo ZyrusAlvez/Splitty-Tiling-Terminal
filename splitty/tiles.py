@@ -55,6 +55,16 @@ class Tiles(Gtk.Widget):
         self._new = set()  # panes that should pop in
         self._animate_next = False
         self._tick_id = 0
+        self._dragging = None  # (split, where its divider started) while dragged
+
+        drag = Gtk.GestureDrag()
+        drag.connect('drag-begin', self._on_drag_begin)
+        drag.connect('drag-update', self._on_drag_update)
+        drag.connect('drag-end', lambda *_: setattr(self, '_dragging', None))
+        self.add_controller(drag)
+        motion = Gtk.EventControllerMotion()
+        motion.connect('motion', self._on_motion)
+        self.add_controller(motion)
 
     # --- panes -------------------------------------------------------------
 
@@ -98,6 +108,39 @@ class Tiles(Gtk.Widget):
 
     def relayout(self, animate=False):
         self._animate_next = self._animate_next or animate
+        self.queue_allocate()
+
+    # --- dragging dividers -------------------------------------------------
+
+    def _split_at(self, x, y):
+        """The split whose divider (the gap between its halves) is at x, y."""
+        for split in self.tree.splits():
+            if split.rect is not None and split.divider(GAP).contains(x, y):
+                return split
+        return None
+
+    def _on_motion(self, _controller, x, y):
+        split = self._dragging[0] if self._dragging else self._split_at(x, y)
+        if split is None:
+            self.set_cursor(None)
+        else:
+            self.set_cursor_from_name('col-resize' if split.horizontal else 'row-resize')
+
+    def _on_drag_begin(self, gesture, x, y):
+        split = self._split_at(x, y)
+        if split is None:
+            gesture.set_state(Gtk.EventSequenceState.DENIED)
+            return
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        # Move the divider by however far the pointer moves, so it doesn't jump.
+        divider = split.divider(GAP)
+        self._dragging = (split, divider.x if split.horizontal else divider.y)
+
+    def _on_drag_update(self, _gesture, dx, dy):
+        if self._dragging is None:
+            return
+        split, edge = self._dragging
+        self.tree.set_divider(split, edge + (dx if split.horizontal else dy), GAP)
         self.queue_allocate()
 
     # --- layout ------------------------------------------------------------

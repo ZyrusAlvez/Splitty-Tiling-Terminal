@@ -175,3 +175,43 @@ def split_rect(rect, horizontal, ratio, gap):
 def halves(rect, gap):
     """The two rects `rect` would be split into."""
     return split_rect(rect, rect.width >= rect.height, 0.5, gap)
+
+
+def neighbour(rects, item, dx, dy):
+    """The item next to `item` in direction (dx, dy), e.g. (1, 0) for right.
+
+    Picks the nearest rect lying on that side, preferring ones that line up
+    with `item` along the other axis.
+    """
+    here = rects.get(item)
+    if here is None:
+        return None
+    cx, cy = here.x + here.width / 2, here.y + here.height / 2
+    best, best_score = None, None
+    for other, r in rects.items():
+        if other is item:
+            continue
+        if dx > 0 and r.x < here.right - 1 or dx < 0 and r.right > here.x + 1:
+            continue
+        if dy > 0 and r.y < here.bottom - 1 or dy < 0 and r.bottom > here.y + 1:
+            continue
+        ox, oy = r.x + r.width / 2, r.y + r.height / 2
+        if dx:
+            across = _gap_between(here.y, here.bottom, r.y, r.bottom)
+            edge = r.x - here.right if dx > 0 else here.x - r.right
+            offset = abs(oy - cy)
+        else:
+            across = _gap_between(here.x, here.right, r.x, r.right)
+            edge = r.y - here.bottom if dy > 0 else here.y - r.bottom
+            offset = abs(ox - cx)
+        # Lined up first, then nearest edge, then most centred; ties go to
+        # the older pane.
+        score = (across, round(edge), offset)
+        if best_score is None or score < best_score:
+            best, best_score = other, score
+    return best
+
+
+def _gap_between(a0, a1, b0, b1):
+    """0 if the spans overlap, else how far apart they are."""
+    return max(b0 - a1, a0 - b1, 0)

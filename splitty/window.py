@@ -11,6 +11,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from splitty.pane import Pane  # noqa: E402
 from splitty.tiles import Tiles  # noqa: E402
+from splitty.tree import neighbour  # noqa: E402
 
 
 class SplittyWindow(Adw.ApplicationWindow):
@@ -68,6 +69,14 @@ class SplittyWindow(Adw.ApplicationWindow):
             self._focused = None
             self._focus(neighbours[0] if neighbours else self.tiles.panes()[-1])
 
+    def focus_towards(self, dx, dy):
+        """Move focus to the pane next to the focused one, e.g. (1, 0) for right."""
+        rects = {pane: self.tiles.rect_of(pane) for pane in self.tiles.panes()}
+        rects = {pane: rect for pane, rect in rects.items() if rect is not None}
+        target = neighbour(rects, self._focused, dx, dy)
+        if target is not None:
+            self._focus(target)
+
     def _focus(self, pane):
         pane.terminal.grab_focus()
         self._on_pane_focused(pane)
@@ -110,6 +119,10 @@ class SplittyWindow(Adw.ApplicationWindow):
         return [
             ('<Control><Shift>t', self.split),
             ('<Control><Shift>w', self.close_pane),
+            ('<Alt>Left', lambda: self.focus_towards(-1, 0)),
+            ('<Alt>Right', lambda: self.focus_towards(1, 0)),
+            ('<Alt>Up', lambda: self.focus_towards(0, -1)),
+            ('<Alt>Down', lambda: self.focus_towards(0, 1)),
             ('<Control><Shift>c', lambda: pane().copy()),
             ('<Control><Shift>v', lambda: pane().paste()),
             ('<Control>plus|<Control>equal', lambda: pane().zoom(1)),
