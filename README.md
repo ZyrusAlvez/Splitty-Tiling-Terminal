@@ -2,7 +2,7 @@
 
 A terminal for GNOME where new tabs are **split panes** in one window, animated like Hyprland.
 
-- Ctrl+Shift+T splits the focused pane instead of opening a tab: side by side when the pane is wide, top and bottom when it's tall. Keep going and the panes spiral inwards (Hyprland's "dwindle" layout).
+- Ctrl+T splits the focused pane instead of opening a tab: side by side when the pane is wide, top and bottom when it's tall. Keep going and the panes spiral inwards (Hyprland's "dwindle" layout).
 - Panes **glide and stretch** into their new places. New panes grow in, closed ones shrink away, all on Hyprland's default animation curve.
 - Closing a pane hands its space to its neighbour. Closing the last one closes the window.
 - A new pane opens in the same folder as the one you split.
@@ -31,8 +31,8 @@ Then open **Splitty** from Activities, or run `splitty` in a terminal. To update
 
 | Keys | What it does |
 | --- | --- |
-| Ctrl+Shift+T | Split the focused pane |
-| Ctrl+Shift+W | Close the focused pane |
+| Ctrl+T (or Ctrl+Shift+T) | Split the focused pane |
+| Ctrl+W (or Ctrl+Shift+W) | Close the focused pane |
 | Alt+arrow keys | Focus the pane on that side |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Bigger / smaller / normal text |
@@ -56,6 +56,7 @@ Restart Splitty after changing them.
 
 ## Good to know
 
+- Splitty takes Ctrl+T and Ctrl+W for itself, so inside it bash's own Ctrl+W (delete the previous word) and Ctrl+T (swap two letters) don't reach the shell. Alt+Backspace still deletes the previous word.
 - Animations follow GNOME's **Settings → Accessibility → Reduce Animation**. With it on, panes jump straight to their places.
 - While a pane animates, its text is drawn stretched for a moment, the same way Hyprland animates windows. The shell itself is resized only once, at the start.
 

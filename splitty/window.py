@@ -117,8 +117,8 @@ class SplittyWindow(Adw.ApplicationWindow):
     def _shortcuts(self):
         pane = self.focused_pane
         return [
-            ('<Control><Shift>t', self.split),
-            ('<Control><Shift>w', self.close_pane),
+            ('<Control>t|<Control><Shift>t', self.split),
+            ('<Control>w|<Control><Shift>w', self.close_pane),
             ('<Alt>Left', lambda: self.focus_towards(-1, 0)),
             ('<Alt>Right', lambda: self.focus_towards(1, 0)),
             ('<Alt>Up', lambda: self.focus_towards(0, -1)),
