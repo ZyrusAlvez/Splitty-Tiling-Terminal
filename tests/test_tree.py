@@ -1,0 +1,66 @@
+import unittest
+
+from splitty.tree import DwindleTree, Rect, halves
+
+SCREEN = Rect(0, 0, 1000, 600)
+
+
+def tree(*names):
+    t = DwindleTree()
+    for name in names:
+        t.insert(name)
+    return t
+
+
+class TreeTest(unittest.TestCase):
+    def test_one_pane_fills_the_space(self):
+        self.assertEqual(tree('a').layout(SCREEN)['a'], SCREEN)
+
+    def test_second_pane_splits_side_by_side(self):
+        r = tree('a', 'b').layout(SCREEN, 10)
+        self.assertEqual(r['a'], Rect(0, 0, 495, 600))
+        self.assertEqual(r['b'], Rect(505, 0, 495, 600))
+
+    def test_panes_dwindle(self):
+        r = tree('a', 'b', 'c').layout(SCREEN)
+        self.assertEqual(r['a'], Rect(0, 0, 500, 600))
+        self.assertEqual(r['b'], Rect(500, 0, 500, 300))
+        self.assertEqual(r['c'], Rect(500, 300, 500, 300))
+
+    def test_the_target_pane_is_the_one_that_splits(self):
+        t = tree('a', 'b')
+        t.insert('c', target='a')
+        r = t.layout(SCREEN)
+        self.assertEqual(r['a'], Rect(0, 0, 500, 300))
+        self.assertEqual(r['c'], Rect(0, 300, 500, 300))
+        self.assertEqual(r['b'], Rect(500, 0, 500, 600))
+
+    def test_closing_gives_the_space_to_the_sibling(self):
+        t = tree('a', 'b', 'c')
+        self.assertEqual(t.sibling_items('b'), ['c'])
+        self.assertEqual(t.sibling_items('a'), ['b', 'c'])
+        t.remove('b')
+        self.assertEqual(t.layout(SCREEN)['c'], Rect(500, 0, 500, 600))
+        t.remove('a')
+        self.assertEqual(t.layout(SCREEN)['c'], SCREEN)
+        t.remove('c')
+        self.assertEqual(len(t), 0)
+        self.assertIsNone(t.root)
+
+    def test_dividers_can_be_dragged_within_bounds(self):
+        t = tree('a', 'b')
+        t.layout(SCREEN, 10)
+        [split] = t.splits()
+        self.assertEqual(split.divider(10), Rect(495, 0, 10, 600))
+        t.set_divider(split, 700, 10)
+        self.assertEqual(t.layout(SCREEN, 10)['a'].width, 700)
+        t.set_divider(split, 5000, 10)
+        self.assertEqual(t.layout(SCREEN, 10)['b'].width, 99)
+
+    def test_halves(self):
+        a, b = halves(Rect(0, 0, 400, 600), 0)
+        self.assertEqual((a.height, b.height), (300, 300))
+
+
+if __name__ == '__main__':
+    unittest.main()
