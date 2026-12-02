@@ -27,6 +27,16 @@ git clone https://github.com/ZyrusAlvez/splitty.git ~/splitty
 
 Then open **Splitty** from Activities, or run `splitty` in a terminal. To update later, run `git -C ~/splitty pull`.
 
+## Make it your default terminal
+
+So that your "open terminal" shortcut (Super+T on Ubuntu), "Open in Terminal" in Files, and apps that run in a terminal all use Splitty:
+
+```sh
+echo io.github.zyrusalvez.Splitty.desktop > ~/.config/xdg-terminals.list
+```
+
+To go back to the system default, delete that file. Splitty accepts `-e COMMAND` and `--working-directory=DIR`, as these launchers expect.
+
 ## Shortcuts
 
 | Keys | What it does |
