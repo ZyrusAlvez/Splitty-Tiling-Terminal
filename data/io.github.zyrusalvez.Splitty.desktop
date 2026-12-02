@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Splitty
+Comment=A terminal whose new tabs are animated split panes
+Exec=splitty
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=terminal;shell;prompt;command;split;
+StartupNotify=true
+StartupWMClass=io.github.zyrusalvez.Splitty

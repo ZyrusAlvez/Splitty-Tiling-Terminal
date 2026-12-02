@@ -24,7 +24,8 @@ class SplittyApp(Adw.Application):
             Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def do_activate(self):
-        SplittyWindow(self).present()
+        # Start where it was launched from (home, from the app grid).
+        SplittyWindow(self, cwd=os.getcwd()).present()
 
 
 def main():
