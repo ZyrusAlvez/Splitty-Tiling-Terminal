@@ -1,6 +1,6 @@
 """Easing and interpolation for pane animations. No GTK in here."""
 
-from splitty.tree import Rect
+from tiling_terminal.tree import Rect
 
 
 def cubic_bezier(x1, y1, x2, y2):

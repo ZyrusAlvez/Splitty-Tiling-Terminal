@@ -1,6 +1,6 @@
 """Command-line arguments, as terminal launchers pass them. No GTK in here.
 
-    splitty [--working-directory DIR] [-e COMMAND [ARG...]]
+    tiling-terminal [--working-directory DIR] [-e COMMAND [ARG...]]
 
 `-x` and `--` work like `-e`. Everything after them is the command. A
 single argument with spaces (`-e "htop -d 2"`, as some launchers send it)

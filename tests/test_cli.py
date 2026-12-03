@@ -1,6 +1,6 @@
 import unittest
 
-from splitty.cli import parse_args
+from tiling_terminal.cli import parse_args
 
 
 class CliTest(unittest.TestCase):

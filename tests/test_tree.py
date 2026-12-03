@@ -1,6 +1,6 @@
 import unittest
 
-from splitty.tree import DwindleTree, Rect, halves
+from tiling_terminal.tree import DwindleTree, Rect, halves
 
 SCREEN = Rect(0, 0, 1000, 600)
 
@@ -75,7 +75,7 @@ class NeighbourTest(unittest.TestCase):
         self.r = t.layout(SCREEN, 10)
 
     def test_moves_in_each_direction(self):
-        from splitty.tree import neighbour
+        from tiling_terminal.tree import neighbour
         self.assertEqual(neighbour(self.r, 'a', 1, 0), 'b')
         self.assertIn(neighbour(self.r, 'b', 0, 1), ('c', 'd'))  # both sit under b
         self.assertEqual(neighbour(self.r, 'c', 1, 0), 'd')
@@ -84,6 +84,6 @@ class NeighbourTest(unittest.TestCase):
         self.assertEqual(neighbour(self.r, 'd', 0, -1), 'b')
 
     def test_nothing_beyond_the_edge(self):
-        from splitty.tree import neighbour
+        from tiling_terminal.tree import neighbour
         self.assertIsNone(neighbour(self.r, 'a', -1, 0))
         self.assertIsNone(neighbour(self.r, 'b', 0, -1))

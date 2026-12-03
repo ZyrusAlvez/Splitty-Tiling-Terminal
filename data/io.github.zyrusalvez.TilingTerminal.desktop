@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Splitty
+Name=Tiling Terminal
 Comment=A terminal whose new tabs are animated split panes
-Exec=splitty
+Exec=tiling-terminal
 Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
 Keywords=terminal;shell;prompt;command;split;
 StartupNotify=true
-StartupWMClass=io.github.zyrusalvez.Splitty
+StartupWMClass=io.github.zyrusalvez.TilingTerminal
 X-TerminalArgExec=-e
 X-TerminalArgDir=--working-directory=

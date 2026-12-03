@@ -1,7 +1,7 @@
 import unittest
 
-from splitty.motion import HYPRLAND, cubic_bezier, lerp_rect, shrink
-from splitty.tree import Rect
+from tiling_terminal.motion import HYPRLAND, cubic_bezier, lerp_rect, shrink
+from tiling_terminal.tree import Rect
 
 
 class MotionTest(unittest.TestCase):

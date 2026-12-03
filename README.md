@@ -1,85 +1,159 @@
-# Splitty
+# Tiling Terminal
 
-A terminal for GNOME where new tabs are **split panes** in one window, animated like Hyprland.
+A terminal for GNOME that tiles itself. Instead of opening tabs, **Ctrl+T splits the window into panes**, and the panes slide into place with smooth, Hyprland-style animations.
 
-- Ctrl+T splits the focused pane instead of opening a tab: side by side when the pane is wide, top and bottom when it's tall. Keep going and the panes spiral inwards (Hyprland's "dwindle" layout).
-- Panes **glide and stretch** into their new places. New panes grow in, closed ones shrink away, all on Hyprland's default animation curve.
-- There's only ever one Splitty window: opening Splitty again (from the dock, your terminal shortcut, or "Open in Terminal") splits it instead of opening another window.
-- Closing a pane hands its space to its neighbour. Closing the last one closes the window.
-- A new pane opens in the same folder as the one you split.
-- Splitting stops with a short message when a pane would get too small, so panes never spill out of the window.
-- Uses your system monospace font and follows light/dark mode.
+- **Ctrl+T splits the focused pane.** A wide pane splits side by side, a tall one splits top and bottom. If you keep splitting, the panes spiral inwards (Hyprland's "dwindle" layout).
+- **Panes animate.** They glide and stretch into their new places. New panes grow in and closed ones shrink away.
+- **There is one window.** If you launch the terminal again (from the dock, your terminal shortcut or "Open in Terminal"), it splits the window you already have instead of opening a second one.
+- **Closing a pane** gives its space to the pane next to it. Closing the last pane closes the window.
+- **New panes open in the same folder** as the pane you split.
+- **Panes never get too small.** When there isn't room for another pane, a short message says so and nothing splits.
+- **A new window opens with a banner:** a 3D ASCII logo, slowly turning, beside a hardware summary (CPU and SSD temperatures, CPU load, RAM, swap, disk space, battery and uptime, colour-coded green, yellow or red). It is laid out for the pane's size and redrawn when the pane is resized, so it never wraps into a mess. The logo keeps turning while you work, until your output scrolls it out of sight. It waits while a full-screen program such as vim or htop is open, and never draws over anything else.
+- It uses your system's monospace font and follows GNOME's light and dark mode.
 
 ## Requirements
 
-- GNOME with GTK 4 and libadwaita (Ubuntu 24.04 or newer).
-- Python 3 with PyGObject, and VTE for GTK 4:
+- Linux with GNOME, GTK 4 and libadwaita. Ubuntu 24.04 or newer, Fedora 40 or newer, or another recent GNOME desktop.
+- Python 3 with PyGObject and VTE for GTK 4.
 
-  ```sh
-  sudo apt install python3-gi gir1.2-adw-1 gir1.2-vte-3.91
-  ```
+Install the dependencies for your distribution:
+
+```sh
+# Ubuntu / Debian
+sudo apt install git python3-gi gir1.2-adw-1 gir1.2-vte-3.91
+
+# Fedora
+sudo dnf install git python3-gobject libadwaita vte291-gtk4
+
+# Arch
+sudo pacman -S git python-gobject libadwaita vte4
+```
 
 ## Install
 
+1. Download the source code. The terminal runs from this folder, so keep it where it is:
+
+   ```sh
+   git clone https://github.com/ZyrusAlvez/tiling-terminal.git ~/tiling-terminal
+   ```
+
+2. Run the installer:
+
+   ```sh
+   ~/tiling-terminal/install.sh
+   ```
+
+   This doesn't need `sudo` and installs only for your user. It adds:
+   - a `tiling-terminal` command in `~/.local/bin`
+   - a **Tiling Terminal** entry in Activities and the app grid
+
+3. Open **Tiling Terminal** from Activities, or run `tiling-terminal` in any terminal.
+
+If you get `tiling-terminal: command not found`, `~/.local/bin` isn't on your `PATH` yet. Log out and back in (Ubuntu adds it automatically once the folder exists), or add this line to `~/.bashrc`:
+
 ```sh
-git clone https://github.com/ZyrusAlvez/splitty.git ~/splitty
-~/splitty/install.sh
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Then open **Splitty** from Activities, or run `splitty` in a terminal. To update later, run `git -C ~/splitty pull`.
+### Update
+
+```sh
+git -C ~/tiling-terminal pull
+```
+
+Then close and reopen the terminal. You don't need to run the installer again.
+
+### Uninstall
+
+```sh
+rm ~/.local/bin/tiling-terminal
+rm ~/.local/share/applications/io.github.zyrusalvez.TilingTerminal.desktop
+rm -f ~/.config/xdg-terminals.list   # only if you made it your default terminal
+rm -rf ~/tiling-terminal
+```
 
 ## Make it your default terminal
 
-So that your "open terminal" shortcut (Super+T on Ubuntu), "Open in Terminal" in Files, and apps that run in a terminal all use Splitty:
+You can make your terminal shortcut (Super+T on Ubuntu), **Open in Terminal** in Files, and apps that need a terminal all open Tiling Terminal:
 
 ```sh
-echo io.github.zyrusalvez.Splitty.desktop > ~/.config/xdg-terminals.list
+echo io.github.zyrusalvez.TilingTerminal.desktop > ~/.config/xdg-terminals.list
 ```
 
-To go back to the system default, delete that file. Splitty accepts `-e COMMAND` and `--working-directory=DIR`, as these launchers expect.
+To switch back to your system's default terminal, delete that file:
 
-## Shortcuts
+```sh
+rm ~/.config/xdg-terminals.list
+```
+
+These launchers pass `-e COMMAND` and `--working-directory=DIR`, and Tiling Terminal accepts both, so you can use them yourself too:
+
+```sh
+tiling-terminal --working-directory="$HOME/Projects" -e htop
+```
+
+## Keyboard shortcuts
 
 | Keys | What it does |
 | --- | --- |
 | Ctrl+T (or Ctrl+Shift+T) | Split the focused pane |
 | Ctrl+W (or Ctrl+Shift+W) | Close the focused pane |
-| Alt+arrow keys | Focus the pane on that side |
+| Alt+arrow keys | Move focus to the pane on that side |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
-| Ctrl+plus / Ctrl+minus / Ctrl+0 | Bigger / smaller / normal text |
+| Ctrl+plus / Ctrl+minus / Ctrl+0 | Make text bigger / smaller / normal size |
 
-Drag the gap between two panes to resize them. Click a pane to focus it.
+With the mouse, click a pane to focus it, or drag the gap between two panes to resize them.
 
-## Customising
+## Configuration
 
-The numbers live at the top of the files:
+There's no settings window yet. Settings are plain values near the top of the source files in `~/tiling-terminal/tiling_terminal/`. Edit one with any text editor, then close and reopen the terminal.
 
-| What | Where | Default |
+| Setting | Where to change it | Default |
 | --- | --- | --- |
-| Gap between panes | `GAP` in `splitty/tiles.py` | `6` px |
-| Smallest pane a split may make | `MIN_WIDTH`, `MIN_HEIGHT` in `splitty/tiles.py` | `240` × `120` px |
-| Animation length | `DURATION` in `splitty/tiles.py` | `0.45` s |
-| Animation curve | `HYPRLAND` in `splitty/motion.py` | `cubic_bezier(0.05, 0.9, 0.1, 1.05)` |
-| Colours | `PALETTE`, `DARK`, `LIGHT` in `splitty/pane.py` | GNOME's terminal palette |
-| Pane look | `splitty/style.css` | rounded, brighter grey border on focus |
+| Gap between panes | `GAP` in `tiles.py` | `6` px |
+| Smallest pane a split can make | `MIN_WIDTH`, `MIN_HEIGHT` in `tiles.py` | `240` × `120` px |
+| Animation length | `DURATION` in `tiles.py` | `0.45` seconds |
+| Animation curve | `HYPRLAND` in `motion.py` | `cubic_bezier(0.05, 0.9, 0.1, 1.05)` |
+| Text colours | `PALETTE`, `DARK`, `LIGHT` in `pane.py` | GNOME Terminal's palette |
+| Banner when a window opens | `SHOW_LOGO = False` in `pane.py` turns it off | on |
+| Hardware summary beside the logo | `SHOW_HARDWARE` in `pane.py` | on |
+| How fast the logo turns | `TURN_SECONDS` in `pane.py` | once every `8` seconds |
+| The logo itself | see [Changing the logo](#changing-the-logo) | a solid, bevelled Z |
+| Pane borders and corners | `style.css` | rounded corners, a brighter grey border on the focused pane |
 
-Restart Splitty after changing them.
+For example, to make the gap between panes wider, open `~/tiling-terminal/tiling_terminal/tiles.py` and change `GAP = 6` to `GAP = 12`.
+
+To turn animations off, turn on **Settings → Accessibility → Reduce Animation** in GNOME. Panes then jump straight to their new places.
+
+### Changing the logo
+
+The logo comes in several sizes, one text file per width in `tiling_terminal/logo/`, and each pane shows the largest that fits. Each file holds one full turn, frame after frame, separated by form feeds. To make a new set from any SVG (a single letter or a simple shape works best):
+
+```sh
+cd ~/tiling-terminal
+tools/make_logo.py path/to/logo.svg
+```
+
+The tool extrudes the shape into a solid and renders it turning, shaded with ASCII characters. `--depth` sets how thick the solid is, and `--frames` how many frames make up a turn (more is smoother). If the logo looks squashed or stretched in your font, adjust `--aspect` (a character's width over its height, `0.44` by default). Run `tools/make_logo.py --help` for every option.
+
+You can also put plain text in that folder by hand, one file per size: a file without form feeds is a logo that stays still.
+
+`git pull` won't overwrite your changes unless the same line also changed upstream. To see what you've changed, run `git -C ~/tiling-terminal diff`.
 
 ## Good to know
 
-- Splitty takes Ctrl+T and Ctrl+W for itself, so inside it bash's own Ctrl+W (delete the previous word) and Ctrl+T (swap two letters) don't reach the shell. Alt+Backspace still deletes the previous word.
-- Animations follow GNOME's **Settings → Accessibility → Reduce Animation**. With it on, panes jump straight to their places.
-- While a pane animates, its text is drawn stretched for a moment, the same way Hyprland animates windows. The shell itself is resized only once, at the start.
+- Tiling Terminal uses Ctrl+T and Ctrl+W itself, so bash's Ctrl+W (delete the previous word) and Ctrl+T (swap two letters) don't reach the shell. To delete the previous word, press Alt+Backspace.
+- While a pane animates, its text is stretched for a moment, the same way Hyprland animates windows. The shell inside is resized only once, at the start of the animation.
 
 ## Development
 
-Run it straight from the source folder:
+To run it straight from the source folder without installing:
 
 ```sh
-bin/splitty
+bin/tiling-terminal
 ```
 
-The layout and easing logic (`splitty/tree.py`, `splitty/motion.py`) has no GTK imports, so the tests run on their own:
+The layout and animation code (`tiling_terminal/tree.py`, `tiling_terminal/motion.py`) doesn't import GTK, so the tests run without a display:
 
 ```sh
 python3 -m unittest

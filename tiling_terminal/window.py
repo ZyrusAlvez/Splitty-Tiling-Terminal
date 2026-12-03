@@ -1,4 +1,4 @@
-"""The Splitty window: one window, many panes."""
+"""The Tiling Terminal window: one window, many panes."""
 
 import os
 
@@ -9,12 +9,12 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
-from splitty.pane import Pane  # noqa: E402
-from splitty.tiles import Tiles  # noqa: E402
-from splitty.tree import neighbour  # noqa: E402
+from tiling_terminal.pane import Pane  # noqa: E402
+from tiling_terminal.tiles import Tiles  # noqa: E402
+from tiling_terminal.tree import neighbour  # noqa: E402
 
 
-class SplittyWindow(Adw.ApplicationWindow):
+class TilingTerminalWindow(Adw.ApplicationWindow):
     def __init__(self, app, cwd=None, command=None):
         super().__init__(application=app, default_width=1000, default_height=640)
 
@@ -31,12 +31,12 @@ class SplittyWindow(Adw.ApplicationWindow):
         self._focused = None
 
         self._add_shortcuts()
-        self._focus(self._new_pane(cwd, command=command))
+        self._focus(self._new_pane(cwd, command=command, logo=command is None))
 
     # --- panes -------------------------------------------------------------
 
-    def _new_pane(self, cwd=None, target=None, command=None):
-        pane = Pane(cwd, command)
+    def _new_pane(self, cwd=None, target=None, command=None, logo=False):
+        pane = Pane(cwd, command, logo)
         pane.connect('exited', self.close_pane)
         pane.connect('focused', self._on_pane_focused)
         pane.connect('title-changed', lambda p: p is self._focused and self._update_title())

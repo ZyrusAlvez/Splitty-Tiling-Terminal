@@ -13,8 +13,8 @@ gi.require_version('Graphene', '1.0')
 
 from gi.repository import GLib, Graphene, Gsk, Gtk  # noqa: E402
 
-from splitty.motion import HYPRLAND, lerp, lerp_rect, shrink  # noqa: E402
-from splitty.tree import DwindleTree, Rect, halves  # noqa: E402
+from tiling_terminal.motion import HYPRLAND, lerp, lerp_rect, shrink  # noqa: E402
+from tiling_terminal.tree import DwindleTree, Rect, halves  # noqa: E402
 
 GAP = 6  # between panes, and around them
 MIN_WIDTH = 240  # a split that would make a pane smaller is refused
@@ -43,7 +43,7 @@ class _Animation:
 
 
 class Tiles(Gtk.Widget):
-    __gtype_name__ = 'SplittyTiles'
+    __gtype_name__ = 'TilingTerminalTiles'
 
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
@@ -201,7 +201,7 @@ class Tiles(Gtk.Widget):
             transform = transform.scale(max(visual.width, 1) / width,
                                         max(visual.height, 1) / height)
         pane.set_opacity(max(min(opacity, 1.0), 0.0))
-        pane.allocate(width, height, -1, transform)
+        pane.place(width, height, transform)
 
     # --- animation clock ---------------------------------------------------
 
