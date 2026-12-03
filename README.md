@@ -98,6 +98,7 @@ tiling-terminal --working-directory="$HOME/Projects" -e htop
 | --- | --- |
 | Ctrl+T (or Ctrl+Shift+T) | Split the focused pane |
 | Ctrl+W (or Ctrl+Shift+W) | Close the focused pane |
+| Super+Tab / Super+Shift+Tab | Move focus to the next / previous pane |
 | Alt+arrow keys | Move focus to the pane on that side |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Make text bigger / smaller / normal size |
@@ -143,6 +144,14 @@ You can also put plain text in that folder by hand, one file per size: a file wi
 ## Good to know
 
 - Tiling Terminal uses Ctrl+T and Ctrl+W itself, so bash's Ctrl+W (delete the previous word) and Ctrl+T (swap two letters) don't reach the shell. To delete the previous word, press Alt+Backspace.
+- GNOME uses Super+Tab to switch apps, so it never reaches Tiling Terminal until you free it. Alt+Tab still switches apps afterwards:
+
+  ```sh
+  gsettings set org.gnome.desktop.wm.keybindings switch-applications "['<Alt>Tab']"
+  gsettings set org.gnome.desktop.wm.keybindings switch-applications-backward "['<Shift><Alt>Tab']"
+  ```
+
+  To undo it, run `gsettings reset org.gnome.desktop.wm.keybindings switch-applications`, and the same for `switch-applications-backward`.
 - While a pane animates, its text is stretched for a moment, the same way Hyprland animates windows. The shell inside is resized only once, at the start of the animation.
 
 ## Development

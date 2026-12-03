@@ -87,3 +87,19 @@ class NeighbourTest(unittest.TestCase):
         from tiling_terminal.tree import neighbour
         self.assertIsNone(neighbour(self.r, 'a', -1, 0))
         self.assertIsNone(neighbour(self.r, 'b', 0, -1))
+
+
+class CycleTest(unittest.TestCase):
+    def test_goes_in_tree_order_and_wraps(self):
+        t = tree('a', 'b')
+        t.insert('c', target='a')  # a, c on the left; b on the right
+        self.assertEqual(t.in_order(), ['a', 'c', 'b'])
+        self.assertEqual(t.cycle('a', 1), 'c')
+        self.assertEqual(t.cycle('b', 1), 'a')
+        self.assertEqual(t.cycle('a', -1), 'b')
+
+    def test_one_pane_stays_put(self):
+        self.assertEqual(tree('a').cycle('a', 1), 'a')
+
+    def test_empty_tree(self):
+        self.assertIsNone(tree().cycle('a', 1))

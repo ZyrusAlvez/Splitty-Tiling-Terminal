@@ -72,6 +72,19 @@ class DwindleTree:
     def items(self):
         return list(self._leaves)
 
+    def in_order(self):
+        """Items in tree order, which reads left to right, top to bottom."""
+        return list(_items_under(self.root)) if self.root else []
+
+    def cycle(self, item, step):
+        """The item `step` places after `item` in tree order, wrapping round."""
+        order = self.in_order()
+        if not order:
+            return None
+        if item not in order:
+            return order[0]
+        return order[(order.index(item) + step) % len(order)]
+
     def insert(self, item, target=None):
         """Add `item` by splitting `target`, or the newest item without one."""
         if item in self._leaves:

@@ -82,6 +82,12 @@ class TilingTerminalWindow(Adw.ApplicationWindow):
         if target is not None:
             self._focus(target)
 
+    def focus_cycle(self, step):
+        """Move focus to the next pane (step 1) or the previous one (step -1)."""
+        target = self.tiles.tree.cycle(self._focused, step)
+        if target is not None and target is not self._focused:
+            self._focus(target)
+
     def _focus(self, pane):
         pane.terminal.grab_focus()
         self._on_pane_focused(pane)
@@ -124,6 +130,8 @@ class TilingTerminalWindow(Adw.ApplicationWindow):
         return [
             ('<Control>t|<Control><Shift>t', self.split),
             ('<Control>w|<Control><Shift>w', self.close_pane),
+            ('<Super>Tab', lambda: self.focus_cycle(1)),
+            ('<Super><Shift>Tab|<Super><Shift>ISO_Left_Tab', lambda: self.focus_cycle(-1)),
             ('<Alt>Left', lambda: self.focus_towards(-1, 0)),
             ('<Alt>Right', lambda: self.focus_towards(1, 0)),
             ('<Alt>Up', lambda: self.focus_towards(0, -1)),
