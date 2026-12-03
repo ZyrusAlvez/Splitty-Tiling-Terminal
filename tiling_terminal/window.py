@@ -31,12 +31,12 @@ class TilingTerminalWindow(Adw.ApplicationWindow):
         self._focused = None
 
         self._add_shortcuts()
-        self._focus(self._new_pane(cwd, command=command, logo=command is None))
+        self._focus(self._new_pane(cwd, command=command, show_banner=command is None))
 
     # --- panes -------------------------------------------------------------
 
-    def _new_pane(self, cwd=None, target=None, command=None, logo=False):
-        pane = Pane(cwd, command, logo)
+    def _new_pane(self, cwd=None, target=None, command=None, show_banner=False):
+        pane = Pane(cwd, command, show_banner)
         pane.connect('exited', self.close_pane)
         pane.connect('focused', self._on_pane_focused)
         pane.connect('title-changed', lambda p: p is self._focused and self._update_title())

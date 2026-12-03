@@ -21,18 +21,9 @@ PALETTE = [
 DARK = ('#ffffff', '#1e1e1e')  # foreground, background
 LIGHT = ('#1e1e1e', '#ffffff')
 
-# A new window's first pane opens with a banner above the prompt: the logo
-# (the sizes in the logo/ folder; tools/make_logo.py makes them from an SVG)
-# and a hardware summary beside it. Set SHOW_HARDWARE to False to show only the
-# logo, or SHOW_LOGO to False to show neither.
-SHOW_LOGO = True
+# A new window's first pane opens with a hardware summary above the prompt.
+# Set SHOW_HARDWARE to False to turn it off.
 SHOW_HARDWARE = True
-# The logo turns once every this many seconds, for as long as it's on screen.
-# It stays still with GNOME's Reduce Animation on.
-TURN_SECONDS = 8.0
-# Under a full-screen program (vim, htop) the logo waits, and carries on when
-# you quit it; after this long it stops for good.
-GIVE_UP_SECONDS = 20 * 60
 
 FONT_SCALES = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6, 1.8, 2.0, 2.5, 3.0]
 
@@ -54,7 +45,7 @@ class Pane(Gtk.Box):
         'title-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
-    def __init__(self, cwd=None, command=None, logo=False):
+    def __init__(self, cwd=None, command=None, show_banner=False):
         super().__init__(css_classes=['pane'], overflow=Gtk.Overflow.HIDDEN)
         self._pid = None
 
@@ -81,20 +72,13 @@ class Pane(Gtk.Box):
         self._apply_colors()
 
         self._argv = command or [user_shell()]
-        self._banner = None  # (logos, summaries) while the banner may be redrawn
+        self._banner = None  # summaries, while the banner may be redrawn
         self._banner_size = None  # (cols, rows) it was last laid out for
         self._banner_end = 0  # lines it takes, with the blank line under it
-        self._laid_out = None  # the banner.Banner on screen
-        self._frame = 0  # the logo frame on screen
-        self._spin_id = 0
-        self._logo_row = None  # buffer row of the logo's top line, once found
-        self._screen_top = None  # buffer row at the top of the screen, last tick
-        self._hold_until = 0  # no frames before this (monotonic µs): output may be coming
-        self._lost_since = 0  # when the logo's rows stopped lining up (monotonic µs)
         self._extra = None  # (width, height) of the pane not taken by the grid
         self._allocated = None
-        if logo and SHOW_LOGO:
-            self._banner = self._banner_parts()
+        if show_banner and SHOW_HARDWARE:
+            self._banner = self._summaries()
             self.terminal.connect('commit', self._on_commit)
             # The shell starts once the pane has its real size, so the banner
             # can be laid out for it and goes above the first prompt.
@@ -122,16 +106,12 @@ class Pane(Gtk.Box):
 
     # --- banner ------------------------------------------------------------
 
-    def _banner_parts(self):
-        logos = banner.load_logos()
-        summaries = []
-        if SHOW_HARDWARE:
-            try:
-                values = sysinfo.readings()
-                summaries = [banner.Block(sysinfo.summary(values, detail=d)) for d in (True, False)]
-            except Exception:  # a strange /proc or /sys must not stop the terminal opening
-                pass
-        return logos, summaries
+    def _summaries(self):
+        try:
+            values = sysinfo.readings()
+            return [banner.Block(sysinfo.summary(values, detail=d)) for d in (True, False)]
+        except Exception:  # a strange /proc or /sys must not stop the terminal opening
+            return []
 
     def _draw_banner(self, cols, rows):
         """Clear the pane and draw the banner laid out for `cols` x `rows`.
@@ -143,101 +123,22 @@ class Pane(Gtk.Box):
         if self._banner is None or (cols, rows) == self._banner_size:
             return
         self._banner_size = (cols, rows)
-        laid_out = banner.layout(cols, rows, *self._banner)
-        lines = laid_out.lines
-        # Home, and erase the screen in place. (Clearing the scrollback too
-        # would renumber VTE's rows, which the spinning logo is tracked by.)
-        text = '\x1b[H\x1b[J'
+        lines = banner.layout(cols, rows, self._banner)
+        text = '\x1b[H\x1b[J'  # home, and erase the screen
         if lines:
             text += '\r\n'.join(line + banner.RESET for line in lines) + '\r\n\r\n'
         self.terminal.feed(text.encode())
         self._banner_end = len(lines) + 1 if lines else 0
-        self._laid_out = laid_out
-        self._frame = 0
-        self._logo_row = self._screen_top = None
-        if laid_out.logo is not None and len(laid_out.logo.frames) > 1 and not self._spin_id \
-                and self.get_settings().get_property('gtk-enable-animations'):
-            interval = round(TURN_SECONDS * 1000 / len(laid_out.logo.frames))
-            self._spin_id = GLib.timeout_add(interval, self._spin)
-
-    # The logo keeps turning while you work. It's found by its row in VTE's
-    # buffer, and each frame is drawn only after checking that the previous
-    # frame is still exactly there: so it pauses under full-screen programs
-    # like vim, and never draws over anything else.
-
-    def _row_text(self, row, width):
-        text = self.terminal.get_text_range_format(Vte.Format.TEXT, row, 0, row, width)[0] or ''
-        return text.split('\n')[0][:width].rstrip()
-
-    def _logo_in_place(self, first):
-        """Whether the logo's rows from `first` on show the frame drawn last."""
-        logo = self._laid_out.logo
-        lines = logo.frames[self._frame]
-        return all(self._row_text(self._logo_row + i, logo.width) == lines[i].rstrip()
-                   for i in range(first, logo.height))
-
-    def _spin(self):
-        logo = self._laid_out.logo if self._laid_out else None
-        if self.get_parent() is None or logo is None:
-            self._spin_id = 0
-            return GLib.SOURCE_REMOVE
-        if not self.get_mapped() or GLib.get_monotonic_time() < self._hold_until:
-            return GLib.SOURCE_CONTINUE
-
-        terminal = self.terminal
-        rows = terminal.get_row_count()
-        top = round(terminal.get_vadjustment().get_upper() / terminal.get_char_height()) - rows
-        cursor = terminal.get_cursor_position()[1]
-        if not top <= cursor < top + rows:
-            # The rows don't line up: a full-screen program (vim, htop) is
-            # open, or the scrollback was cleared (`clear` does this) and the
-            # logo with it. VTE shows both the same way; a program ends and
-            # the rows line up again, a clear never does.
-            now = GLib.get_monotonic_time()
-            self._lost_since = self._lost_since or now
-            if now - self._lost_since > GIVE_UP_SECONDS * 1_000_000:
-                self._spin_id = 0
-                return GLib.SOURCE_REMOVE
-            return GLib.SOURCE_CONTINUE
-        self._lost_since = 0
-        if self._logo_row is None:
-            # Just drawn: wait until the terminal has shown it, then note its row.
-            self._logo_row = top + self._laid_out.logo_top
-            if not self._logo_in_place(0):
-                self._logo_row = None
-                return GLib.SOURCE_CONTINUE
-        if top != self._screen_top:
-            self._screen_top = top  # output is scrolling past: wait for it to settle
-            return GLib.SOURCE_CONTINUE
-
-        screen_row = self._logo_row - top  # of the logo's top line; negative once scrolled up
-        if screen_row + logo.height <= 0:
-            self._spin_id = 0  # scrolled out of sight for good
-            return GLib.SOURCE_REMOVE
-        first = max(0, -screen_row)
-        if logo.width > terminal.get_column_count() or not self._logo_in_place(first):
-            return GLib.SOURCE_CONTINUE  # covered, or a full-screen program is open
-
-        self._frame = (self._frame + 1) % len(logo.frames)
-        text = '\x1b7\x1b[0m'  # save the cursor and its colours; plain text
-        for i in range(first, logo.height):
-            text += f'\x1b[{screen_row + i + 1};1H{logo.frames[self._frame][i]}'
-        terminal.feed((text + '\x1b8').encode())  # and put the cursor back
-        return GLib.SOURCE_CONTINUE
 
     def _shell_wrote_more(self):
         """Whether there's more on screen than the banner and a prompt."""
         text = self.terminal.get_text_format(Vte.Format.TEXT) or ''
         return text.rstrip().count('\n') + 1 > self._banner_end + 2
 
-    def _on_commit(self, _terminal, text, _size):
+    def _on_commit(self, *_):
         # Typing or pasting: the pane is the user's now, so the banner is no
-        # longer laid out again (the logo keeps turning).
+        # longer laid out again.
         self._banner = None
-        if '\r' in text or '\n' in text:
-            # Enter: output may scroll the screen any moment, and a frame
-            # already sent would land in the wrong place. Wait for it to start.
-            self._hold_until = GLib.get_monotonic_time() + 300_000
 
     def place(self, width, height, transform):
         """Allocate the pane at `width` x `height` (Tiles calls this).

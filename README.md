@@ -8,7 +8,7 @@ A terminal for GNOME that tiles itself. Instead of opening tabs, **Ctrl+T splits
 - **Closing a pane** gives its space to the pane next to it. Closing the last pane closes the window.
 - **New panes open in the same folder** as the pane you split.
 - **Panes never get too small.** When there isn't room for another pane, a short message says so and nothing splits.
-- **A new window opens with a banner:** a 3D ASCII logo, slowly turning, beside a hardware summary (CPU and SSD temperatures, CPU load, RAM, swap, disk space, battery and uptime, colour-coded green, yellow or red). It is laid out for the pane's size and redrawn when the pane is resized, so it never wraps into a mess. The logo keeps turning while you work, until your output scrolls it out of sight. It waits while a full-screen program such as vim or htop is open, and never draws over anything else.
+- **A new window opens with a hardware summary:** CPU and SSD temperatures, CPU load, RAM, swap, disk space, battery and uptime, colour-coded green, yellow or red. It is laid out for the pane's size and redrawn when the pane is resized, so it never wraps into a mess.
 - It uses your system's monospace font and follows GNOME's light and dark mode.
 
 ## Requirements
@@ -117,28 +117,12 @@ There's no settings window yet. Settings are plain values near the top of the so
 | Animation length | `DURATION` in `tiles.py` | `0.45` seconds |
 | Animation curve | `HYPRLAND` in `motion.py` | `cubic_bezier(0.05, 0.9, 0.1, 1.05)` |
 | Text colours | `PALETTE`, `DARK`, `LIGHT` in `pane.py` | GNOME Terminal's palette |
-| Banner when a window opens | `SHOW_LOGO = False` in `pane.py` turns it off | on |
-| Hardware summary beside the logo | `SHOW_HARDWARE` in `pane.py` | on |
-| How fast the logo turns | `TURN_SECONDS` in `pane.py` | once every `8` seconds |
-| The logo itself | see [Changing the logo](#changing-the-logo) | a solid, bevelled Z |
+| Hardware summary when a window opens | `SHOW_HARDWARE = False` in `pane.py` turns it off | on |
 | Pane borders and corners | `style.css` | rounded corners, a brighter grey border on the focused pane |
 
 For example, to make the gap between panes wider, open `~/tiling-terminal/tiling_terminal/tiles.py` and change `GAP = 6` to `GAP = 12`.
 
 To turn animations off, turn on **Settings → Accessibility → Reduce Animation** in GNOME. Panes then jump straight to their new places.
-
-### Changing the logo
-
-The logo comes in several sizes, one text file per width in `tiling_terminal/logo/`, and each pane shows the largest that fits. Each file holds one full turn, frame after frame, separated by form feeds. To make a new set from any SVG (a single letter or a simple shape works best):
-
-```sh
-cd ~/tiling-terminal
-tools/make_logo.py path/to/logo.svg
-```
-
-The tool extrudes the shape into a solid and renders it turning, shaded with ASCII characters. `--depth` sets how thick the solid is, and `--frames` how many frames make up a turn (more is smoother). If the logo looks squashed or stretched in your font, adjust `--aspect` (a character's width over its height, `0.44` by default). Run `tools/make_logo.py --help` for every option.
-
-You can also put plain text in that folder by hand, one file per size: a file without form feeds is a logo that stays still.
 
 `git pull` won't overwrite your changes unless the same line also changed upstream. To see what you've changed, run `git -C ~/tiling-terminal diff`.
 

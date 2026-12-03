@@ -1,21 +1,18 @@
-"""A hardware summary shown beside the logo: temperatures, memory, disk, battery.
+"""A hardware summary shown when a window opens: temperatures, memory, disk, battery.
 
 Everything is read from /proc and /sys, so nothing extra needs installing.
 A reading the machine doesn't have (no battery, no sensors) is left out.
 No GTK here, so the formatting can be tested on its own.
 """
 
-import getpass
 import glob
 import os
 import re
-import socket
 
 GIB = 1024 ** 3
 BAR = 10  # width of a usage bar, in characters
 
 RESET = '\x1b[0m'
-BOLD = '\x1b[1m'
 LABEL = '\x1b[1;94m'  # bright blue
 GREEN, YELLOW, RED, DIM = '\x1b[32m', '\x1b[33m', '\x1b[31m', '\x1b[2m'
 
@@ -211,9 +208,5 @@ def readings():
 
 
 def summary(values, detail=True):
-    """A header, then a line per reading in `values` (from readings())."""
-    header = f'{getpass.getuser()}@{socket.gethostname()}'
-    lines = [BOLD + header + RESET, DIM + '─' * max(len(header), 20) + RESET]
-    for label, value in rows(**values, detail=detail):
-        lines.append(f'{LABEL}{label:<8}{RESET}{value}')
-    return lines
+    """A line per reading in `values` (from readings())."""
+    return [f'{LABEL}{label:<8}{RESET}{value}' for label, value in rows(**values, detail=detail)]
