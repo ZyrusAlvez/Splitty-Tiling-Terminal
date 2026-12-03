@@ -62,9 +62,6 @@ class TreeTest(unittest.TestCase):
         self.assertEqual((a.height, b.height), (300, 300))
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class NeighbourTest(unittest.TestCase):
     def setUp(self):
@@ -103,3 +100,42 @@ class CycleTest(unittest.TestCase):
 
     def test_empty_tree(self):
         self.assertIsNone(tree().cycle('a', 1))
+
+
+class SwapTest(unittest.TestCase):
+    def test_two_panes_trade_places(self):
+        t = tree('a', 'b')
+        before = t.layout(SCREEN, 10)
+        t.swap('a', 'b')
+        after = t.layout(SCREEN, 10)
+        self.assertEqual(after['a'], before['b'])
+        self.assertEqual(after['b'], before['a'])
+
+    def test_each_takes_the_others_size(self):
+        t = tree('a', 'b', 'c')  # a | (b over c)
+        before = t.layout(SCREEN)
+        t.swap('a', 'c')
+        after = t.layout(SCREEN)
+        self.assertEqual(after['a'], before['c'])
+        self.assertEqual(after['c'], before['a'])
+        self.assertEqual(after['b'], before['b'])
+
+    def test_tree_still_works_after_a_swap(self):
+        t = tree('a', 'b', 'c')
+        t.swap('a', 'c')
+        self.assertEqual(t.in_order(), ['c', 'b', 'a'])
+        self.assertEqual(t.sibling_items('a'), ['b'])
+        t.remove('c')
+        self.assertEqual(t.layout(SCREEN)['b'], Rect(0, 0, 500, 600))
+        self.assertEqual(t.layout(SCREEN)['a'], Rect(500, 0, 500, 600))
+
+    def test_ignores_itself_and_unknown_items(self):
+        t = tree('a', 'b')
+        before = t.layout(SCREEN)
+        t.swap('a', 'a')
+        t.swap('a', 'z')
+        self.assertEqual(t.layout(SCREEN), before)
+
+
+if __name__ == '__main__':
+    unittest.main()

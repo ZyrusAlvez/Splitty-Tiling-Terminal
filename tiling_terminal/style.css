@@ -9,6 +9,11 @@
   border-color: alpha(currentColor, 0.45);
 }
 
+/* The pane a dragged pane would swap with if dropped now. */
+.pane.drop-target {
+  border-color: alpha(currentColor, 0.8);
+}
+
 vte-terminal {
   padding: 6px 8px;
 }

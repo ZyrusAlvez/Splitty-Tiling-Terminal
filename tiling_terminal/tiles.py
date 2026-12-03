@@ -11,7 +11,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gsk', '4.0')
 gi.require_version('Graphene', '1.0')
 
-from gi.repository import GLib, Graphene, Gsk, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk  # noqa: E402
 
 from tiling_terminal.motion import HYPRLAND, lerp, lerp_rect, shrink  # noqa: E402
 from tiling_terminal.tree import DwindleTree, Rect, halves  # noqa: E402
@@ -22,6 +22,7 @@ MIN_HEIGHT = 120
 
 DURATION = 0.45  # seconds
 POP_SCALE = 0.85  # new panes grow in from this size, closed ones shrink to it
+LIFTED_OPACITY = 0.85  # a pane being dragged to a new place
 
 
 class _Animation:
@@ -40,6 +41,20 @@ class _Animation:
         rect = lerp_rect(self.start, self.end, eased)
         opacity = lerp(self.opacity_from, self.opacity_to, min(eased, 1.0))
         return rect, opacity, progress >= 1.0
+
+
+class _Move:
+    """A pane being dragged: where it started, and how far it has gone."""
+
+    def __init__(self, pane, start):
+        self.pane = pane
+        self.start = start  # Rect it was drawn at when picked up
+        self.dx = self.dy = 0
+        self.target = None  # the pane it would swap with if dropped now
+
+    def rect(self):
+        return Rect(self.start.x + self.dx, self.start.y + self.dy,
+                    self.start.width, self.start.height)
 
 
 class Tiles(Gtk.Widget):
@@ -62,6 +77,17 @@ class Tiles(Gtk.Widget):
         drag.connect('drag-update', self._on_drag_update)
         drag.connect('drag-end', lambda *_: setattr(self, '_dragging', None))
         self.add_controller(drag)
+
+        # Super+drag moves a pane. Capture phase, so the terminal under the
+        # pointer doesn't start a text selection first.
+        self._moving = None  # _Move while a pane is being dragged
+        move = Gtk.GestureDrag(button=1, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        move.connect('drag-begin', self._on_move_begin)
+        move.connect('drag-update', self._on_move_update)
+        move.connect('drag-end', lambda *_: self._drop(swap=True))
+        move.connect('cancel', lambda *_: self._drop(swap=False))
+        self.add_controller(move)
+
         motion = Gtk.EventControllerMotion()
         motion.connect('motion', self._on_motion)
         self.add_controller(motion)
@@ -120,6 +146,9 @@ class Tiles(Gtk.Widget):
         return None
 
     def _on_motion(self, _controller, x, y):
+        if self._moving is not None:
+            self.set_cursor_from_name('grabbing')
+            return
         split = self._dragging[0] if self._dragging else self._split_at(x, y)
         if split is None:
             self.set_cursor(None)
@@ -143,6 +172,58 @@ class Tiles(Gtk.Widget):
         self.tree.set_divider(split, edge + (dx if split.horizontal else dy), GAP)
         self.queue_allocate()
 
+    # --- moving panes ------------------------------------------------------
+
+    def _pane_at(self, x, y, exclude=None):
+        for pane, rect in self._rects.items():
+            if pane is not exclude and rect.contains(x, y):
+                return pane
+        return None
+
+    def _on_move_begin(self, gesture, x, y):
+        pane = None
+        if gesture.get_current_event_state() & Gdk.ModifierType.SUPER_MASK:
+            pane = self._pane_at(x, y)
+        if pane is None:
+            gesture.set_state(Gtk.EventSequenceState.DENIED)
+            return
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        # Pick it up from wherever it is drawn, even mid-animation.
+        self._animations.pop(pane, None)
+        self._moving = _Move(pane, self._shown.get(pane, self._rects[pane]))
+        pane.insert_before(self, None)  # drawn last, so on top
+        self.set_cursor_from_name('grabbing')
+        self.queue_allocate()
+
+    def _on_move_update(self, gesture, dx, dy):
+        move = self._moving
+        if move is None:
+            return
+        move.dx, move.dy = dx, dy
+        _, x, y = gesture.get_start_point()
+        target = self._pane_at(x + dx, y + dy, exclude=move.pane)
+        if target is not move.target:
+            if move.target is not None:
+                move.target.remove_css_class('drop-target')
+            if target is not None:
+                target.add_css_class('drop-target')
+            move.target = target
+        self.queue_allocate()
+
+    def _drop(self, swap):
+        """Put the dragged pane down: swapped with the target, or back home."""
+        move, self._moving = self._moving, None
+        if move is None:
+            return
+        if move.target is not None:
+            move.target.remove_css_class('drop-target')
+            if swap:
+                self.tree.swap(move.pane, move.target)
+        # Glide from where it was let go.
+        self._shown[move.pane] = move.rect()
+        self.set_cursor(None)
+        self.relayout(animate=True)
+
     # --- layout ------------------------------------------------------------
 
     def _area(self, width, height):
@@ -158,6 +239,11 @@ class Tiles(Gtk.Widget):
         now = self._now()
 
         for pane, rect in self._rects.items():
+            if self._moving is not None and pane is self._moving.pane:
+                visual = self._moving.rect()
+                self._place(pane, rect, visual, LIFTED_OPACITY)
+                self._shown[pane] = visual
+                continue
             if animate:
                 if pane in self._new:
                     self._animations[pane] = _Animation(shrink(rect, POP_SCALE), rect, 0.0, 1.0)

@@ -101,6 +101,14 @@ class DwindleTree:
             parent = existing.parent
             self._replace(existing, Split(existing, leaf), parent)
 
+    def swap(self, a, b):
+        """Put `a` where `b` is and `b` where `a` is, each taking the other's size."""
+        if a is b or a not in self._leaves or b not in self._leaves:
+            return
+        la, lb = self._leaves[a], self._leaves[b]
+        la.item, lb.item = b, a
+        self._leaves[a], self._leaves[b] = lb, la
+
     def remove(self, item):
         """Remove `item`; its sibling takes over the space they shared."""
         leaf = self._leaves.pop(item, None)

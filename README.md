@@ -100,10 +100,11 @@ tiling-terminal --working-directory="$HOME/Projects" -e htop
 | Ctrl+W (or Ctrl+Shift+W) | Close the focused pane |
 | Super+Tab / Super+Shift+Tab | Move focus to the next / previous pane |
 | Alt+arrow keys | Move focus to the pane on that side |
+| Super+drag a pane | Swap it with the pane you drop it on, position and size |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Make text bigger / smaller / normal size |
 
-With the mouse, click a pane to focus it, or drag the gap between two panes to resize them.
+With the mouse, click a pane to focus it, or drag the gap between two panes to resize them. To rearrange panes, hold Super and drag one onto another; let go anywhere else and it slides back.
 
 ## Configuration
 
@@ -157,6 +158,13 @@ You can also put plain text in that folder by hand, one file per size: a file wi
   ```
 
   It takes effect straight away. To undo it, run `gsettings reset org.gnome.desktop.wm.keybindings switch-applications`, and the same for `switch-applications-backward`.
+- GNOME also uses Super+drag, to move whole windows, so dragging a pane with Super moves the window instead until you free it:
+
+  ```sh
+  gsettings set org.gnome.desktop.wm.preferences mouse-button-modifier ''
+  ```
+
+  You can still move windows by dragging their title bar. To undo it, run `gsettings reset org.gnome.desktop.wm.preferences mouse-button-modifier`.
 - While a pane animates, its text is stretched for a moment, the same way Hyprland animates windows. The shell inside is resized only once, at the start of the animation.
 
 ## Development
