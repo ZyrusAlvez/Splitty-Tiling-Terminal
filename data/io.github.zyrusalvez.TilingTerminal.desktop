@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Tiling Terminal
+Name=Terminal.v2
 Comment=A terminal whose new tabs are animated split panes
 Exec=tiling-terminal
 Icon=utilities-terminal
