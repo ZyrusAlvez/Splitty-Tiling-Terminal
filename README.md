@@ -34,7 +34,7 @@ sudo pacman -S git python-gobject libadwaita vte4
 1. Download the source code. The terminal runs from this folder, so keep it where it is:
 
    ```sh
-   git clone https://github.com/ZyrusAlvez/tiling-terminal.git ~/tiling-terminal
+   git clone https://github.com/ZyrusAlvez/Splitty-Tiling-Terminal.git ~/tiling-terminal
    ```
 
 2. Run the installer:
@@ -61,7 +61,7 @@ export PATH="$HOME/.local/bin:$PATH"
 git -C ~/tiling-terminal pull
 ```
 
-Then close and reopen the terminal. You don't need to run the installer again.
+Then run `~/tiling-terminal/install.sh` again to refresh the app launcher, and close and reopen the terminal.
 
 ### Uninstall
 
