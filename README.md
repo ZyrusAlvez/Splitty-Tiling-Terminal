@@ -144,14 +144,19 @@ You can also put plain text in that folder by hand, one file per size: a file wi
 ## Good to know
 
 - Tiling Terminal uses Ctrl+T and Ctrl+W itself, so bash's Ctrl+W (delete the previous word) and Ctrl+T (swap two letters) don't reach the shell. To delete the previous word, press Alt+Backspace.
-- GNOME uses Super+Tab to switch apps, so it never reaches Tiling Terminal until you free it. Alt+Tab still switches apps afterwards:
+- GNOME uses Super+Tab to switch apps, so it never reaches Tiling Terminal until you free it. This removes only the Super+Tab bindings and leaves Alt+Tab as it is:
 
   ```sh
-  gsettings set org.gnome.desktop.wm.keybindings switch-applications "['<Alt>Tab']"
-  gsettings set org.gnome.desktop.wm.keybindings switch-applications-backward "['<Shift><Alt>Tab']"
+  python3 -c '
+  from gi.repository import Gio
+  s = Gio.Settings.new("org.gnome.desktop.wm.keybindings")
+  for key in ("switch-applications", "switch-applications-backward"):
+      s.set_strv(key, [b for b in s.get_strv(key) if not ("<Super>" in b and b.endswith(">Tab"))])
+  Gio.Settings.sync()
+  '
   ```
 
-  To undo it, run `gsettings reset org.gnome.desktop.wm.keybindings switch-applications`, and the same for `switch-applications-backward`.
+  It takes effect straight away. To undo it, run `gsettings reset org.gnome.desktop.wm.keybindings switch-applications`, and the same for `switch-applications-backward`.
 - While a pane animates, its text is stretched for a moment, the same way Hyprland animates windows. The shell inside is resized only once, at the start of the animation.
 
 ## Development
